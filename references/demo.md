@@ -43,7 +43,8 @@ Do not ask the user to test it. You test it, they watch.
 - Dismiss it and confirm the app is usable in free mode.
 - Seed demo data, then run the core loop end to end.
 - Hit at least one `feature_*` gate and confirm the right paywall appears.
-- Visit every screen in the spec.
+- Visit every screen in the spec, and walk each item of `docs/FEATURES.md` with its QA
+  proof. Tick it in `FEATURES.md` only after you saw it work.
 
 Screenshot each key screen as you go. Save under `screenshots/captured/` — Phase 9 reuses
 these where they're good enough.
@@ -81,7 +82,9 @@ say so — don't let them find it in TestFlight.
 
 Unattended: rerun the full pass after every fix round, including a **fresh install of the
 Release build**. Things only break there (dev-client permission keys, missing usage
-strings, Superwall timing). Stop when one complete pass finds nothing. Commit each round
+strings, Superwall timing). Stop when one complete pass finds nothing **and** every box in
+`docs/FEATURES.md` is ticked. Before phase 10, run the full completeness audit in
+[scope.md §4](scope.md#4-docsfeaturesmd-and-the-completeness-audit-phase-10-gate). Commit each round
 on `main` with a plain message.
 
 Demo stop: apply the user's changes, re-QA, and continue to phase 9 without asking again.

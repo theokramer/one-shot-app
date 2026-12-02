@@ -11,7 +11,7 @@ gets all the way to the entitlement step and dies with
 by which point the app is already built. A secret v2 key from config.json with
 explicit scopes allows provisioning. Verify checks authentication without any writes.
 
-Resume against an existing project only after verifying its ID and passing --project-id.
+Every step is find-or-create: a re-run reuses the project with the same name (or --project-id).
 
     revenuecat.py verify
     revenuecat.py provision --apply --app-name MyApp --bundle-id com.example.myapp \
@@ -226,9 +226,13 @@ def cmd_provision(args):
         rc.request("GET", f"/projects/{args.project_id}")
         project_id = args.project_id
     else:
-        if rc.find("/projects?limit=100", "name", args.app_name):
-            die("Project name already exists. Verify its ID and pass --project-id to reuse it.")
-        project_id = rc.request("POST", "/projects", {"name": args.app_name})["id"]
+        existing = rc.find("/projects?limit=100", "name", args.app_name)
+        if existing:  # find-or-create, so a re-run finishes a half-provisioned project
+            project_id = existing["id"]
+            print(f"project  reused   {project_id}  {args.app_name}")
+        else:
+            project_id = rc.request("POST", "/projects", {"name": args.app_name})["id"]
+            print(f"project  created  {project_id}  {args.app_name}")
     app_id = rc.ensure_app(project_id, args.app_name, args.bundle_id)
     entitlement_id = rc.ensure_entitlement(project_id, args.entitlement, f"{args.app_name} Pro")
 

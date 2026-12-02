@@ -1,21 +1,25 @@
 # one-shot-app: a Claude Code skill
 
-**Build a monetized iOS app from a pitch.** Keep it local, review individual actions, or
-let the skill carry out an approved plan up to an App Store Connect build.
-
-It combines app scaffolding, monetization, store preparation and reusable implementation
-guidance in one workflow.
+**Pitch an app, answer a few clickable questions, sign in once, say "Go", and walk away.**
+Hours later there's a complete, monetized iOS app (Expo or SwiftUI) in App Store Connect,
+waiting only for your "submit".
 
 ## What one run does
 
-1. **Pitch.** You describe the idea, optionally with a reference app or screenshot.
-2. **Tick boxes.** Clickable menus for the modules, how complete App Store Connect should be,
-   languages, permissions and a spend cap. Almost no typing. Want a mascot? It sketches three
-   original concepts and you pick one before it starts.
-3. **Connect selected services.** It verifies access only for the services you approve.
-4. **One plan, one "Go".**
-5. **Build and verify.** It tests the app in a separate simulator and prepares assets.
-   External changes and uploads follow your approval choices. You get a report and a short to-do list.
+1. **Pitch.** You describe the idea, optionally with a reference app or screenshot. It reads
+   it back with the one viral feature it would build.
+2. **Questions (clicks, not typing).** How big v1 should be (Focused MVP, **Complete v1**,
+   or Flagship), which proposed features to add, the stack, money, backend, growth, store
+   depth, name and price. "Quick setup" lets it pick sensible defaults for the rest.
+   Want a mascot? It sketches three original concepts and you pick one.
+3. **One permission card.** Tick what may run automatically (service setup, App Store
+   Connect, GitHub + website, Chrome work) and a spend cap. That's the grant for the run.
+4. **Sign in to everything at once.** It opens every login in Terminal and every site in
+   Chrome for you and checks each one itself.
+5. **One plan, one "Go".** Then no more questions.
+6. **Unattended build.** Every feature on the checklist, tested by Claude in its own
+   simulator, a completeness audit, onboarding + paywalls with A/B tests, store assets,
+   App Store Connect filled, build uploaded and attached. You get a report and a short to-do list.
 
 **Modules you can tick:**
 
@@ -27,7 +31,7 @@ guidance in one workflow.
 | Store | screenshot variations · preview video · review walkthrough video · header/search art · custom product pages |
 | Stack | Expo / React Native or native SwiftUI |
 
-Prepare support, privacy, terms and imprint pages locally. Hosting follows your publication approval.
+Every app gets a website with support, privacy, terms and imprint pages built from your saved details.
 
 ## Requirements
 
@@ -68,7 +72,7 @@ Keep personal data outside the skill folder. On first use it asks for what it ne
 Nothing is asked twice. Each run needs fewer clicks than the last. Set `ONE_SHOT_HOME` to
 keep the data somewhere else.
 
-Local storage does not mean that data can never leave the machine. Approved imprint
+Local storage does not mean that data can never leave the machine. Imprint
 details are published on app websites; review contact is sent to App Store Connect;
 service integrations receive the account data they need. Anything printed by a tool or
 included in chat enters the assistant context. The skill starts with a redacted summary
@@ -77,16 +81,13 @@ and uses local scripts for private fields. Enter personal contact details with
 
 ## Autonomy and safety
 
-The skill starts in **Local only**. Choose per-action approval or scoped autonomy before
-connecting accounts. You can turn individual actions off, approve each proposal, do it
-yourself, or authorize the assistant to run it automatically. Pushing a branch, merging a
-PR, deploying a site and uploading a build are separate choices. Automatic merges and
-uploads start disabled. The [permissions guide](references/permissions.md) explains the
-scope, cost limits, and human approvals.
-
-The skill runs inside your agent and uses the tools and credentials you give it. Keep
-credentials disconnected for local work. Use restricted credentials and provider approval
-gates to enforce limits when you connect services.
+Everything that needs you happens before "Go": questions, the permission card, sign-ins.
+After that the run works only inside what you ticked, for this app's own resources, and
+puts anything else on your to-do list instead of stopping. Some things are never automated,
+whatever you tick: typing passwords, 2FA codes, tokens or payment details; spending beyond
+your cap; launching ads; accepting legal terms; deleting things the run didn't create; and
+submitting for App Review, which happens only when you say so in chat. Details:
+[permissions guide](references/permissions.md).
 
 ## Sharing a modified copy
 

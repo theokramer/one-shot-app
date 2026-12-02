@@ -19,7 +19,12 @@ One message, and nothing in it is a surprise:
 6b. **Funnel**: first win time and taps, onboarding/paywall screen counts, the references
    it was modelled on (links, or "built-in playbook" with no research), the critique's before/after, and the paywall variants
    ready to A/B.
-7. One question: **"Submit for review?"** (it's the user's click, or explicit go-ahead.)
+6c. **Completeness**: size tier, screens, features ticked in `FEATURES.md` (e.g. "24/24"),
+   seeded content volume, and the audit result from `docs/RUN.md`.
+7. One question: **"Submit for review?"** On an explicit yes, run
+   `asc.py submit --apply --submit <versionId>` (it adds the version and any new
+   subscriptions to a draft submission and submits), then re-check the state 5–10 min later
+   so an Invalid Binary flip is caught while the user is still there.
 
 Also write `LEARNINGS.md` in the app repo (IDs, how to ship a build, gotchas from this
 run), add what you learned about this user to `~/.one-shot-app/learnings.md`, put general,

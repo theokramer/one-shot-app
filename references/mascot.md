@@ -35,7 +35,7 @@ Runs only for "Yes, show me ideas". It takes 2–4 minutes; tell the user in one
    dims its own glow).
 2. **Check originality.** Not a known character, not a rename of one, and not the
    signature mascot of a big app in the category (no green owl for a learning app). If the
-   research tool from round T is connected, search the category's top apps for their
+   research tool from card T is connected, search the category's top apps for their
    mascots and steer away from them.
 3. **Render a concept sheet per idea** with the round-T image choice
    ([research-sources.md](research-sources.md#images-and-video)):

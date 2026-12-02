@@ -105,7 +105,13 @@ def check_github(cfg):
     if code != 0:
         record(FAIL, "github login", "not logged in", "login", "gh auth login")
         return
-    record(OK, "github login", "authenticated")
+    scopes = next((line for line in out.splitlines() if "Token scopes" in line), "")
+    missing = [sc for sc in ("repo", "workflow") if scopes and f"'{sc}'" not in scopes]
+    if missing:
+        record(FAIL, "github scopes", "missing " + ", ".join(missing), "login",
+               "gh auth refresh -h github.com -s repo,workflow")
+    else:
+        record(OK, "github login", "authenticated")
     if cfg is not None and not (cfg.get("developer") or {}).get("githubOwner"):
         record(FAIL, "config developer.githubOwner", "empty", "config", "Your GitHub user or org")
 
@@ -119,9 +125,13 @@ def asc_jwt(cfg):
                       algorithm="ES256", headers={"kid": c["keyId"], "typ": "JWT"})
 
 
-def check_asc(cfg, check_proxy=False):
+def check_asc(cfg, check_proxy=False, fix=False):
     if cfg is None:
         return
+    dev = cfg.get("developer") or {}
+    for f, hint in [("appleTeamID", "ASC → Membership → Team ID (not the certificate's personal ID)"),
+                    ("bundleIdPrefix", "e.g. com.yourname")]:
+        record(OK if dev.get(f) else FAIL, f"config developer.{f}", "" if dev.get(f) else "empty", "config", hint)
     c = cfg.get("appStoreConnect") or {}
     for f in ("keyId", "issuerId", "privateKeyPath"):
         if not c.get(f):
@@ -147,11 +157,17 @@ def check_asc(cfg, check_proxy=False):
                "python3 -m pip install --user --break-system-packages PyJWT cryptography")
     except Exception as exc:  # noqa: BLE001
         record(WARN, "asc api (.p8)", str(exc)[:80])
-    if check_proxy:
+    if check_proxy or fix:
         code, out = run(["superwall", "asc", "get", "/v1/apps?limit=1", "--json"], timeout=90)
-        record(OK if code == 0 and '"data"' in out else FAIL, "asc proxy",
-               "checked existing connection", "login",
-               "Use the direct API or connect the proxy yourself after approving the transfer")
+        connected = code == 0 and '"data"' in out
+        if not connected and fix:
+            # Granted in the run's permission card ("Superwall ASC proxy"): loads the team key into
+            # Superwall's signed proxy so `superwall asc …` works. The key file is read by the CLI.
+            code, out = run(["superwall", "asc", "keys", "set", "--key-id", c["keyId"], "--issuer", c["issuerId"],
+                             "--key-file", str(p8), "--name", "one-shot-app"], timeout=90)
+            connected = code == 0
+        record(OK if connected else FAIL, "asc proxy", "connected" if connected else "not connected", "login",
+               "superwall login, then re-run preflight with --fix (or use asc.py, the direct API)")
     if not shutil.which("fastlane"):
         record(WARN, "fastlane", "not installed (bulk metadata/screenshots)", "install", "brew install fastlane")
     record(INFO, "asc app record", "created in the attended block", "user",
@@ -335,10 +351,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--modules", default="core")
     ap.add_argument("--stack", choices=["expo", "swiftui"], default="expo")
-    ap.add_argument("--check-asc-proxy", action="store_true", help="read-only check of an existing approved Superwall proxy connection")
+    ap.add_argument("--check-asc-proxy", action="store_true", help="read-only check of the Superwall ASC proxy")
+    ap.add_argument("--fix", action="store_true", help="load the ASC key into the Superwall proxy (needs the grant)")
     a = ap.parse_args()
     mods = set(ALL if a.modules == "all" else [m.strip() for m in a.modules.split(",") if m.strip()])
     mods.add("core")
+    if mods & {"revenuecat", "superwall"}:
+        mods.add("asc")
 
     for msg in paths.ensure_home():
         print("·", msg)
@@ -355,7 +374,7 @@ def main():
 
     print(f"one-shot-app preflight  modules={','.join(sorted(mods))}  stack={a.stack}\n")
     check_core(cfg, a.stack)
-    checks = {"github": lambda: check_github(cfg), "asc": lambda: check_asc(cfg, a.check_asc_proxy),
+    checks = {"github": lambda: check_github(cfg), "asc": lambda: check_asc(cfg, a.check_asc_proxy, a.fix),
               "revenuecat": check_revenuecat, "superwall": check_superwall,
               "cloudflare": check_cloudflare, "supabase": lambda: check_supabase(cfg),
               "gemini": lambda: check_gemini(cfg), "netlify": lambda: check_netlify(cfg)}

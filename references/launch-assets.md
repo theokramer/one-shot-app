@@ -59,16 +59,16 @@ the translation on every screen.
   before the first tap.
 - Remove dead time with `mpdecimate`, then check a contact sheet (1 fps tiles) for frozen
   pickers or repeated screens before calling it done.
-- Music per round T: **ACE-Step** (`ace-step-song` skill, instrumental, brand mood), silent, or the user's own track. Check
+- Music per card T: **ACE-Step** (`ace-step-song` skill, instrumental, brand mood), silent, or the user's own track. Check
   the loudness (`ffmpeg -af ebur128`) and listen to a sample. Never hand-synthesize music.
 - Captions: drawn locally, one short line per scene, inside the safe area.
 
-Specs for the preview video and the review video: [app-store-connect.md](app-store-connect.md#extras-from-round-b).
+Specs for the preview video and the review video: [app-store-connect.md](app-store-connect.md#extras-from-card-3).
 
 ## TikTok/Reels clip (if ticked)
 
 1080×1920, under 30 s, the viral moment in the first second, captions burned in, music
-per round T, end card with the app name. Save to `marketing/`.
+per card T, end card with the app name. Save to `marketing/`.
 
 ## Store metadata
 
@@ -104,7 +104,7 @@ Reuse that approval for this run; do not substitute private review-contact detai
 Render directly to a file with `profile.py imprint-html --lang de --output <file>` and
 inspect it locally rather than printing its contents into tool output. If
 `profile.py missing --for website` reports gaps, the intake asks for them once (see
-[intake.md](intake.md#3-follow-up-questions-only-what-you-cant-infer)) and saves them.
+[intake.md](intake.md#3-card-5-name-pricing-mascot-only-what-you-cant-infer)) and saves them.
 A run never publishes a site with a placeholder imprint. If the data is somehow still
 missing at phase 9, deploy without `/imprint`, put "Imprint data" at the top of the to-do
 list, and don't fill in an address.

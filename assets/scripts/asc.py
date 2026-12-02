@@ -8,8 +8,11 @@ and never prints it.
     asc.py upload-preview --apply <file.mp4> <appStoreVersionId> <locale> [--type IPHONE_67] [--frame 00:00:03:00]
     asc.py upload-review-attachment --apply <file> <appStoreVersionId>
     asc.py app-id <bundleId>
+    asc.py submit --apply --submit <appStoreVersionId>   # ONLY after the user said "submit" in chat
 
-Writes require --apply. The CLI rejects submission, release and deletion requests.
+Writes require --apply (the run's App Store Connect grant in docs/RUN.md). Deletes are limited to
+replaceable assets and draft review items. Submission additionally requires --submit, which the
+skill passes only when the user explicitly asks to submit. Release requests are always refused.
 Needs: python3 -m pip install --user PyJWT cryptography
 """
 from __future__ import annotations
@@ -51,33 +54,72 @@ def token() -> str:
 
 
 WRITE_RESOURCES = {
+    # listing, version, review
     "ageRatingDeclarations", "appInfos", "appInfoLocalizations", "appStoreVersions",
     "appStoreVersionLocalizations", "appStoreReviewDetails", "appStoreReviewAttachments",
-    "appScreenshotSets", "appScreenshots", "appPreviewSets", "appPreviews",
+    "appScreenshotSets", "appScreenshots", "appPreviewSets", "appPreviews", "apps",
     "appCustomProductPages", "appCustomProductPageVersions", "appCustomProductPageLocalizations",
+    "appEncryptionDeclarations", "appPriceSchedules", "appAvailabilities", "appAvailabilitiesV2",
+    "appStoreVersionPhasedReleases", "appEvents", "appEventLocalizations",
+    # subscriptions and in-app purchases
+    "subscriptionGroups", "subscriptionGroupLocalizations", "subscriptions", "subscriptionLocalizations",
+    "subscriptionPrices", "subscriptionAvailabilities", "subscriptionIntroductoryOffers",
+    "subscriptionAppStoreReviewScreenshots", "subscriptionImages",
     "subscriptionPromotionalOffers", "subscriptionOfferCodes", "subscriptionOfferCodeCustomCodes",
     "subscriptionOfferCodeOneTimeUseCodes", "winBackOffers",
+    "inAppPurchasesV2", "inAppPurchaseLocalizations", "inAppPurchasePriceSchedules",
+    "inAppPurchaseAvailabilities", "inAppPurchaseAppStoreReviewScreenshots",
+    # TestFlight
+    "betaGroups", "betaAppLocalizations", "betaAppReviewDetails", "betaBuildLocalizations",
+    "buildBetaDetails", "builds",
+    # draft review submissions (adding/removing items; submitting needs --submit)
+    "reviewSubmissions", "reviewSubmissionItems",
 }
+# Deletes are limited to things the run creates and replaces.
+DELETE_RESOURCES = {
+    "appScreenshots", "appScreenshotSets", "appPreviews", "appPreviewSets",
+    "appStoreReviewAttachments", "reviewSubmissionItems", "subscriptionIntroductoryOffers",
+    "subscriptionAppStoreReviewScreenshots", "subscriptionImages", "appCustomProductPages",
+    "appEvents", "betaGroups",
+}
+NEVER = {"appStoreVersionReleaseRequests", "userInvitations", "users", "certificates", "profiles",
+         "bundleIds", "devices", "apiKeys"}
+SUBMIT = {"submit": False}
 
 
-def check_request(method, path):
+def check_request(method, path, body=None):
     parsed = urlsplit(path)
     if not re.fullmatch(r"/v1(?:/[a-zA-Z0-9_-]+)+", parsed.path) or parsed.netloc or parsed.scheme or parsed.fragment:
         raise SystemExit("Use a relative App Store Connect /v1 resource path")
     parts = parsed.path.split("/")
     if method == "GET":
         return
-    valid_path = (parts[2] in WRITE_RESOURCES and len(parts) in (3, 4)) or (
-        method == "PATCH" and len(parts) == 6 and parts[2] == "appStoreVersions"
-        and parts[4:] == ["relationships", "build"]
-    )
-    if method not in {"POST", "PATCH"} or not valid_path or parsed.query:
-        raise SystemExit("This write is outside the store metadata and asset workflow")
+    if parts[2] in NEVER:
+        raise SystemExit("This resource is never written by the skill")
+    if parsed.query:
+        raise SystemExit("Writes take no query string")
+    if method == "DELETE":
+        if parts[2] not in DELETE_RESOURCES or len(parts) != 4:
+            raise SystemExit("Delete is limited to replaceable assets and draft review items")
+        return
+    if method not in {"POST", "PATCH"} or parts[2] not in WRITE_RESOURCES:
+        raise SystemExit("This write is outside the store setup workflow")
+    if len(parts) not in (3, 4) and not (len(parts) == 6 and parts[4] == "relationships"):
+        raise SystemExit("This write is outside the store setup workflow")
+    if parts[2] == "reviewSubmissions" and method == "PATCH":
+        attrs = ((body or {}).get("data") or {}).get("attributes") or {} if isinstance(body, dict) else {}
+        if attrs.get("submitted") and not SUBMIT["submit"]:
+            raise SystemExit("Submitting for review needs --submit, and only after the user asked to submit")
 
 
 def asc(method: str, path: str, body=None, ok=(200, 201, 204)):
     method = method.upper()
-    check_request(method, path)
+    if isinstance(body, str) and body:
+        try:
+            body = json.loads(body)
+        except ValueError:
+            raise SystemExit("Body must be JSON")
+    check_request(method, path, body)
     if method == "GET" and body is not None:
         raise SystemExit("GET requests cannot send a body")
     data = json.dumps(body).encode() if isinstance(body, (dict, list)) else (body.encode() if body else None)
@@ -140,6 +182,8 @@ def upload_preview(path, version_id, locale, ptype="IPHONE_67", frame="00:00:03:
     st = sets[0]["id"] if sets else asc("POST", "/v1/appPreviewSets", {"data": {
         "type": "appPreviewSets", "attributes": {"previewType": ptype},
         "relationships": {"appStoreVersionLocalization": rel("appStoreVersionLocalizations", loc)}}})["data"]["id"]
+    for x in asc("GET", f"/v1/appPreviewSets/{st}/appPreviews")["data"]:  # replace, so re-runs don't stack
+        asc("DELETE", f"/v1/appPreviews/{x['id']}")
     p = asc("POST", "/v1/appPreviews", {"data": {"type": "appPreviews", "attributes": {
         "fileName": os.path.basename(path), "fileSize": len(blob), "mimeType": "video/mp4",
         "previewFrameTimeCode": frame}, "relationships": {"appPreviewSet": rel("appPreviewSets", st)}}})["data"]
@@ -157,6 +201,8 @@ def upload_preview(path, version_id, locale, ptype="IPHONE_67", frame="00:00:03:
 def upload_review_attachment(path, version_id):
     blob = pathlib.Path(path).read_bytes()
     rd = asc("GET", f"/v1/appStoreVersions/{version_id}/appStoreReviewDetail")["data"]["id"]
+    for x in asc("GET", f"/v1/appStoreReviewDetails/{rd}/appStoreReviewAttachments")["data"]:
+        asc("DELETE", f"/v1/appStoreReviewAttachments/{x['id']}")
     a = asc("POST", "/v1/appStoreReviewAttachments", {"data": {"type": "appStoreReviewAttachments", "attributes": {
         "fileName": os.path.basename(path), "fileSize": len(blob)},
         "relationships": {"appStoreReviewDetail": rel("appStoreReviewDetails", rd)}}})["data"]
@@ -165,6 +211,27 @@ def upload_review_attachment(path, version_id):
         "type": "appStoreReviewAttachments", "id": a["id"],
         "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}})
     print(r["data"]["attributes"].get("assetDeliveryState"))
+
+
+def submit(version_id):
+    """Create (or reuse) a draft review submission with this version, then submit it.
+    If Apple answers "not ready" for long after a build was attached, remove the version item
+    and add it again (that is what worked), then submit."""
+    app = asc("GET", f"/v1/appStoreVersions/{version_id}/app")["data"]["id"]
+    drafts = [s for s in asc("GET", f"/v1/reviewSubmissions?filter[app]={app}&filter[state]=READY_FOR_REVIEW")["data"]]
+    sub = drafts[0]["id"] if drafts else asc("POST", "/v1/reviewSubmissions", {"data": {
+        "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+        "relationships": {"app": rel("apps", app)}}})["data"]["id"]
+    items = asc("GET", f"/v1/reviewSubmissions/{sub}/items")["data"]
+    for it in items:
+        v = ((it.get("relationships") or {}).get("appStoreVersion") or {}).get("data") or {}
+        if v.get("id") == version_id:
+            asc("DELETE", f"/v1/reviewSubmissionItems/{it['id']}")
+    asc("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+        "reviewSubmission": rel("reviewSubmissions", sub), "appStoreVersion": rel("appStoreVersions", version_id)}}})
+    r = asc("PATCH", f"/v1/reviewSubmissions/{sub}", {"data": {"type": "reviewSubmissions", "id": sub,
+                                                              "attributes": {"submitted": True}}})
+    print("review submission", sub, r["data"]["attributes"].get("state"))
 
 
 def opt(args, name, default=None):
@@ -179,12 +246,13 @@ def opt(args, name, default=None):
 def main():
     a = sys.argv[1:]
     apply = "--apply" in a
-    a = [arg for arg in a if arg != "--apply"]
+    SUBMIT["submit"] = "--submit" in a
+    a = [arg for arg in a if arg not in ("--apply", "--submit")]
     if not a or a[0] in ("-h", "--help"):
         print(__doc__)
         return
     cmd, a = a[0], a[1:]
-    write = cmd in {"attach-build", "upload-preview", "upload-review-attachment"} or (cmd == "call" and a and a[0].upper() != "GET")
+    write = cmd in {"attach-build", "upload-preview", "upload-review-attachment", "submit"} or (cmd == "call" and a and a[0].upper() != "GET")
     if write and not apply:
         raise SystemExit("This write requires --apply after approval")
     if cmd == "call":
@@ -201,6 +269,10 @@ def main():
         upload_preview(a[0], a[1], a[2], t, f)
     elif cmd == "upload-review-attachment":
         upload_review_attachment(a[0], a[1])
+    elif cmd == "submit":
+        if not SUBMIT["submit"]:
+            raise SystemExit("submit needs --submit, and only after the user asked to submit in chat")
+        submit(a[0])
     else:
         raise SystemExit(f"unknown command {cmd}\n{__doc__}")
 
