@@ -39,20 +39,31 @@ class SafetyTests(unittest.TestCase):
                     self.assertRegex(result.stderr, r"--apply|--upload")
                     self.assertEqual(list(Path(temp).iterdir()), [])
 
-    def test_asc_rejects_release_access_and_delete_without_network(self):
+    def test_asc_rejects_release_access_submit_and_wide_delete_without_network(self):
         asc = load("asc")
+        submit = {"data": {"type": "reviewSubmissions", "id": "s", "attributes": {"submitted": True}}}
         with mock.patch.object(asc, "token", side_effect=AssertionError("credential accessed")):
-            for method, path in [
-                ("POST", "/v1/reviewSubmissions"),
-                ("POST", "/v1/appStoreVersionReleaseRequests"),
-                ("POST", "/v1/userInvitations"),
-                ("DELETE", "/v1/appPreviews/123"),
-                ("POST", "/v1/appStoreVersions/../../reviewSubmissions"),
+            for method, path, body in [
+                ("POST", "/v1/appStoreVersionReleaseRequests", None),
+                ("POST", "/v1/userInvitations", None),
+                ("DELETE", "/v1/apps/123", None),
+                ("DELETE", "/v1/subscriptions/123", None),
+                ("PATCH", "/v1/reviewSubmissions/123", submit),
+                ("POST", "/v1/appStoreVersions/../../reviewSubmissions", None),
+                ("POST", "https://evil.example/v1/apps", None),
             ]:
-                with self.subTest(path=path), self.assertRaises(SystemExit):
-                    asc.asc(method, path)
+                with self.subTest(path=path, method=method), self.assertRaises(SystemExit):
+                    asc.asc(method, path, body)
         asc.check_request("PATCH", "/v1/appStoreVersions/version-id/relationships/build")
         asc.check_request("GET", "/v1/apps?limit=1")
+        asc.check_request("DELETE", "/v1/appPreviews/123")
+        asc.check_request("POST", "/v1/subscriptions")
+        asc.check_request("POST", "/v1/subscriptionIntroductoryOffers")
+        asc.SUBMIT["submit"] = True
+        try:
+            asc.check_request("PATCH", "/v1/reviewSubmissions/123", submit)
+        finally:
+            asc.SUBMIT["submit"] = False
 
     def test_revenuecat_verification_never_writes(self):
         rc = load("revenuecat")

@@ -1,6 +1,6 @@
 # Mobbin playbook: research every funnel screen before building it
 
-Used when **Mobbin** is a chosen research tool in menu round T (other tools:
+Used when **Mobbin** is a chosen research tool in card T (other tools:
 [research-sources.md](research-sources.md)). Then use it **heavily**, but in the way it works
 best: Mobbin answers **one screen, flow or section per query**. "Design my whole app" is too
 broad for it, so the skill breaks the app into a research matrix and runs it.

@@ -8,8 +8,8 @@
 > states, deep links) are part of v1, not polish.
 
 
-This is the phase where the actual product gets written. The spec is the contract; build
-what it says and nothing it doesn't.
+This is the phase where the actual product gets written. The spec and `docs/FEATURES.md`
+are the contract; build all of it, to the depth of the size the user chose.
 
 ## Order of work
 
@@ -84,8 +84,22 @@ Wire the free/pro table from the spec against `RCPurchaseController.isProActive`
 build each feature, not as a pass at the end — retrofitting gates is how you end up with a
 free tier that leaks.
 
+## Build depth
+
+Build `docs/FEATURES.md` from top to bottom: the first win and the retention loop first,
+then every floor item of the chosen size ([scope.md](scope.md)), then the extras the user
+ticked. Each feature is done when it is wired to real state, persisted, gated correctly,
+has its empty/loading/error states, looks finished, and passed its QA proof in the
+simulator. Then tick it and commit. A screen that is only a list and a detail is not a
+feature yet: give it the depth the category leaders have (filters, stats, editing,
+sharing, the delight moment).
+
+Seeded content is part of the product, not test data: write it for real users, in the
+volume the tier asks for, and ship it in the app (not only in a DEBUG seed).
+
 ## Definition of done for this phase
 
+- Every box in `docs/FEATURES.md` is ticked.
 - Every screen in the spec exists and is reachable.
 - The core loop can be completed end to end in the simulator.
 - No placeholder strings, no dead controls.

@@ -1,48 +1,55 @@
-# Intake: pitch, menu, questions, plan
+# Intake: pitch, questions, plan
 
-Four short steps, all before anything is built. Together they should take the user about
-five minutes of clicking, and less every run, because of the library. Phase 4
-([connect.md](connect.md)) sits between the questions and the plan.
+Everything the run needs from the user is asked here, before anything is built, as
+clickable cards. A first run takes about five minutes of clicking plus the sign-ins in
+phase 4 ([connect.md](connect.md)); a repeat run is a handful of "Same as last time" clicks.
+
+**Card rules** (every question in this skill):
+
+- Every question goes through `AskUserQuestion` with 2–4 concrete options; "Other" is added
+  automatically, so typing stays possible without being required. At most 4 questions per
+  call. Never ask in prose what a card could ask.
+- Pre-fill from the library, the pitch and the research: suggested names, last run's
+  answers marked **"(Same as last time)"**; where you'd pick differently for *this* app, put
+  **"(Recommended)"** on your pick, first in the list, with a few words on why.
+- `multiSelect: true` wherever several answers can be true.
+- Recommend from the pitch, not out of habit: no Cloudflare for an app that needs no
+  server, no ads SDKs for a utility nobody will advertise.
+- Read [modules.md](modules.md) first: what each option costs in tools, sign-ins and grants.
+
+Order: §0 library → §1 pitch → card 1 (size, stack, setup style) → card T (first run) →
+card 2 (extras, money, backend, growth) → card 3 (store depth) → card 4 (experiments, if
+monetized) → card 5 (name, pricing, mascot) → permission card → phase 4 sign-ins → §5 plan.
+With **Quick setup**, cards 2–4 are skipped and filled with your recommendations, which
+the plan shows and the user can change before "Go".
 
 ---
 
 ## 0. First-run setup, and the library
 
 ```bash
-python3 "$SKILL/assets/scripts/setup.py" status      # check local setup
-```
-
-On first use, create local settings and show the autonomy choices before connecting
-any accounts. `setup.py detect` checks local tools. Run `setup.py detect --github`
-only after the user approves reading their GitHub account and memberships. Offer
-detected project folders and the default stack as choices.
-
-Request account setup only for approved services in phase 4. Use
-`setup.py status --services github asc` with only the selected entries. For App Store
-Connect, ask the user to configure the key path locally. For service secrets, direct
-the user to `setup.py secret <field>` in their terminal. Keep private contact and
-credential values out of chat. Unconnected services should not block a local build.
-
-Returning users skip all of this. Check the library without printing private values:
-
-```bash
-python3 "$SKILL/assets/scripts/profile.py" summary
+python3 "$SKILL/assets/scripts/setup.py" status          # first run? which config fields are empty (no values printed)
+python3 "$SKILL/assets/scripts/setup.py" detect --github # installed tools, skills, GitHub login (read-only)
+python3 "$SKILL/assets/scripts/profile.py" summary       # redacted library summary
 python3 "$SKILL/assets/scripts/profile.py" missing --for website,review,identity
 ```
 
-`~/.one-shot-app/profile.json` and `~/.one-shot-app/learnings.md` contain private data.
-Never print either file in full. A local file read shown in tool output enters the
-assistant context. Use the redacted summary and missing-field checks first. Retrieve
-only a specific preference or field needed for the authorized step; local scripts
-should read contact details and credentials directly for their intended destination.
+First run: create `~/.one-shot-app/` from the templates. Config fields that are secrets or
+key paths are entered by the user in their own terminal (`setup.py secret <field>`,
+`setup.py set <field> <value>`); start that command for them in the Terminal panel
+(`mcp__terminal__run_in_terminal`) so they only type. These happen in phase 4 together
+with the logins, not before the pitch.
 
-- **Never ask for anything the library holds.** Use it, and mention it in a single line
+`profile.json` and `learnings.md` hold private data: never print them in full. Use the
+redacted summary and missing-field checks; scripts read contact details directly for
+their destination.
+
+- **Never ask for anything the library holds.** Use it and mention it in one line
   ("Using your saved imprint and review contact").
 - **Preferences** are standing instructions. Apply them without restating them.
-- **Apps** drive name-collision and duplicate-app (4.3) checks. Compare candidate names
-  locally; return only the match result, not the full app list.
-- What's **missing** is collected once in step 3, then saved, so the next run doesn't
-  ask again.
+- **Apps** drive name-collision and duplicate-app (4.3) checks. Compare locally; return
+  only the match result.
+- What's **missing** is asked once (card 3's free slot or card 5), then saved.
 
 ---
 
@@ -58,53 +65,62 @@ Open with exactly this, nothing before it:
 
 Then **actually look at what they gave you** before asking anything:
 
-- **App Store link or app name**: `WebFetch` the listing. If Appllama is connected, pull
-  its screens and flows (`appllama-usage` skill). Note the hook, what the paywall gates,
-  the price, and how its screenshots sell.
-- **Screenshot or image**: `Read` it. Note density, colour temperature, corner radii, type
-  weight.
-- **Website**: the value proposition, and the words they use for their own features.
+- **App Store link or app name**: `WebFetch` the listing (Appllama `get_app` /
+  `list_app_screens` if connected). Note the hook, what the paywall gates, the price, how
+  its screenshots sell.
+- **Screenshot or image**: `Read` it. Note density, colour temperature, radii, type weight.
+- **Website**: the value proposition and their own words for their features.
+- Do a quick competitor scan (2–3 top apps in the category, their listings and prices) so
+  the cards can recommend from evidence.
 
-Reply with three or four lines on what you took from it, plus **the one viral feature**
-you'd build (one TikTok-able moment, e.g. "shake your phone for a new room style", or a
-scored clip of your squat form). That's how a misread gets caught early.
+Reply with four or five lines: what you took from it, the **one viral feature** you'd
+build (one TikTok-able moment), and the one thing that makes it different from every other
+app in the category. That's how a misread gets caught early. Then go straight to card 1.
 
-The standing design brief applies to every app, so don't ask about it again: research real
-apps with the **chosen research sources** ([research-sources.md](research-sources.md)) before
-drawing UI, follow the **chosen design skills**, choose one cohesive direction yourself, avoid
-generic AI-looking UI, and never ask about colours, fonts or layouts. If the reference is an
-app and Appllama is chosen, pull its screens and prices with `get_app` / `list_app_screens`;
-with Mobbin, search its flows by name; with web only, read its App Store listing.
+The standing design brief applies to every app, so don't ask about it: research real apps
+with the chosen sources before drawing UI, follow the chosen design skills, pick one
+cohesive direction yourself, avoid generic AI-looking UI, and never ask about colours,
+fonts or layouts.
 
 ---
 
-## 2. The menu: ticking boxes
+## 2. The question cards
 
-**Multiple choice is the default for every question in this skill.** The user clicks. They
-type only what no option can hold: the pitch itself, a postal address, a name you couldn't
-guess. Rules:
+### Card 1: size, stack, setup style
 
-- Every question goes through `AskUserQuestion` with 2–4 concrete options. "Other" is always
-  added automatically, so typing stays possible without being required.
-- Pre-fill options from the library, the pitch and the context: suggested names, the saved
-  email, the saved phone, last run's answers ("(Same as last time)").
-- Where several answers can be true, use `multiSelect: true`.
-- Batch up to 4 questions per call. Never ask in prose what a card could ask.
-- A free-text request is one message listing exactly the fields needed, and only after
-  every field that can be a choice has been asked as one.
+```jsonc
+[
+  /* "App size" from scope.md §1 */
+  { "header": "Stack", "multiSelect": false,
+    "question": "Which stack?",
+    "options": [
+      { "label": "Expo / React Native", "description": "Fast iteration, 3D/Skia, native modules when needed." },
+      { "label": "Native SwiftUI", "description": "Smallest binary, best for heavy Apple frameworks (ARKit, Vision, widgets, Live Activities)." } ] },
+  { "header": "Setup", "multiSelect": false,
+    "question": "How many questions do you want before I start?",
+    "options": [
+      { "label": "Quick setup (Recommended)", "description": "You pick name, price and permissions; I choose money, backend, growth and store depth for this app and show it all in the plan before Go." },
+      { "label": "Let me choose everything", "description": "Three more cards: features and modules, store depth, A/B tests and retention price." } ] },
+  { "header": "Stops", "multiSelect": false,
+    "question": "After you say Go, should I stop anywhere?",
+    "options": [
+      { "label": "Fully unattended (Recommended)", "description": "I build, test, fill the store and stop only at the final report." },
+      { "label": "One demo stop", "description": "I stop once when the app runs, before store assets, so you can ask for changes." } ] }
+]
+```
 
-Three `AskUserQuestion` calls. Each allows at most 4 questions with 4 options, and the user
-can always pick "Other". Use `multiSelect: true` wherever several answers can be true.
-Mark options from the library's `menuDefaults` as **"(Same as last time)"**. Where you'd pick
-differently for *this* app, put "(Recommended)" on your pick instead, with a few words on
-why in its description. A repeat run should be a handful of clicks. Recommend based on the
-pitch, not out of habit: no Cloudflare for an app that needs no server, no ads SDKs for a
-utility nobody will advertise.
+Card 1 is full (4 questions). On a repeat run, ask "Keep your tools: <list>?" (Keep ·
+Change) as one single-question card right after it; only "Change" shows card T.
 
-Read [modules.md](modules.md) first. It says what each option costs in tools, sign-ins and
-permissions, which you need in order to recommend honestly.
+**Quick setup defaults** (chosen from the pitch; all shown in the plan): RevenueCat
+subscriptions + Superwall onboarding/paywall + 3-day trial on yearly; a Cloudflare Worker
+only if the app needs a server (AI, shared data); GitHub repo + CI; Apple Search Ads
+attribution; screenshot variations + preview video + header/search art; review walkthrough
+video; win-back offer; 2 paywall designs × 2 prices; retention price $9.99/yr every year;
+English plus the library's saved languages. Still ask the Extras question from card 2
+alone (it's the one that shapes the app most).
 
-### Round T: tools and plugins (first run, then "keep or change")
+### Card T: tools and plugins (first run; later one "keep or change" question)
 
 The skill works with **any** combination of research and generation tools, including none.
 Every step has an equivalent per tool ([research-sources.md](research-sources.md)).
@@ -153,7 +169,7 @@ image options. If both kinds are ticked, take the "no" choice and say so. Save t
 as `toolDefaults` with `profile.py save-tools '{…}'`. Every later phase reads
 `docs/RUN.md` → tools and uses only those.
 
-### Round A: what to build
+### Card 2: what to build
 
 ```jsonc
 [
@@ -169,7 +185,7 @@ as `toolDefaults` with `profile.py save-tools '{…}'`. Every later phase reads
     "options": [
       { "label": "Cloudflare Worker", "description": "Server-side AI/API keys (OpenAI → Workers AI fallback), D1/R2 storage, rate limits, and it also hosts the support/privacy/terms site." },
       { "label": "Supabase", "description": "Accounts, sync across devices, shared/social data." },
-      { "label": "GitHub repo + CI/CD", "description": "Private repo and unsigned CI. PR merge and automatic App Store uploads each need separate permission." },
+      { "label": "GitHub repo + CI/CD", "description": "Private repo, CI on every push, and App Store uploads from CI after the first run." },
       { "label": "Localization", "description": "App + store listing in more languages (asked next). English stays primary." } ] },
   { "header": "Growth", "multiSelect": true,
     "question": "Which growth and ads pieces should be wired in now?",
@@ -178,20 +194,18 @@ as `toolDefaults` with `profile.py save-tools '{…}'`. Every later phase reads
       { "label": "TikTok Ads attribution", "description": "TikTok Business SDK + RevenueCat webhook → TikTok Events API relay. App ID/token set on the server after launch, no new build." },
       { "label": "Apple Search Ads attribution", "description": "AdServices token → RevenueCat. No ATT needed." },
       { "label": "TikTok/Reels clip", "description": "A vertical 15–30 s clip of the viral feature for organic posting." } ] },
-  { "header": "Stack", "multiSelect": false,
-    "question": "Which stack?",
-    "options": [
-      { "label": "Expo / React Native", "description": "Fast iteration, 3D/Skia, native modules when needed." },
-      { "label": "Native SwiftUI", "description": "Smallest binary, best for heavy Apple frameworks (ARKit, Vision, widgets)." } ] }
+  { "header": "Extras", "multiSelect": true,
+    "question": "Which of these should v1 also have? (The <size> basics are included anyway.)",
+    "options": [ "… 4 proposed features from scope.md §2, the strongest first …" ] }
 ]
 ```
 
-### Round B: how complete App Store Connect should be
+### Card 3: how complete App Store Connect should be
 
 The basics are **always** done and are not offered: app record, subscriptions with prices,
 review screenshot and localizations, availability, age rating, category, metadata,
 support/privacy/terms URLs, App Privacy answers, export compliance, review notes, build
-upload and attach. These options are the extras:
+upload and attach. These options are the extras (one card, 3 questions; the 4th slot takes a missing-library question if any):
 
 ```jsonc
 [
@@ -215,12 +229,7 @@ upload and attach. These options are the extras:
       { "label": "German", "description": "App, permission texts, paywall, website, listing, screenshots and preview video in German." },
       { "label": "Spanish", "description": "Same depth in Spanish (Spain + Latin America listing)." },
       { "label": "French", "description": "Same depth in French." },
-      { "label": "Japanese", "description": "Same depth in Japanese; large subscription market." } ] },
-  { "header": "Run style", "multiSelect": false,
-    "question": "After the plan is approved, should I stop anywhere?",
-    "options": [
-      { "label": "Fully unattended", "description": "I work through local tasks and actions you explicitly authorize to run automatically." },
-      { "label": "One demo stop", "description": "I stop once when the app runs, before store assets, so you can ask for changes." } ] }
+      { "label": "Japanese", "description": "Same depth in Japanese; large subscription market." } ] }
 ]
 ```
 
@@ -229,7 +238,7 @@ Tick nothing in Languages → English only. "Other" takes any further languages 
 paywall messages + website pages + store metadata + screenshots + preview video, and a
 simulator pass in that locale. Save the choice as `menuDefaults.languages`.
 
-### Round B2: experiments and the retention price
+### Card 4: experiments and the retention price
 
 Ask this round whenever "Superwall onboarding + paywall" or "Retention & discounts" is
 ticked. The A/B tests run **from the first public build**, so they have to be decided now:
@@ -273,31 +282,17 @@ price isn't below all of them, note that in `DECISIONS.md`, and keep the user's 
 Save the answers to `menuDefaults` as `paywallVariants`, `priceTests`, `retentionPrice`
 and `retentionForm`.
 
-### Round C: autonomy, approvals and budget
+## 3. Card 5: name, pricing, mascot (only what you can't infer)
 
-Use [the permissions policy](permissions.md). Offer Local only, Review each action, and
-Autonomous within limits. Then let the user override any action group to Off, Ask first,
-User only or Automatic. Record the exact destinations and scope. Keep the approval
-record outside Git. Do this before using any signed-in account or making a remote change.
-
-Confirm the total budget and any per-service limit. The default is zero. Always show the
-effective choices in the plan, including any persistent upload or deployment triggers.
-No module choice, cached preference, login or generic plan approval authorizes a write.
-
----
-
-## 3. Follow-up questions (only what you can't infer)
-
-Usually one call with two or three questions (name, pricing, mascot), merged into round C
-when they fit (at most 4 questions per card):
+One card with name, pricing and mascot (at most 4 questions per card). The permission card
+([permissions.md](permissions.md)) follows right after, or shares this card when it fits:
 
 | Question | Notes |
 |---|---|
 | **Name** | Card with 3 concrete names as options (the user can still type one via "Other"). **Before offering them, check each one is free**: search the App Store in the US and DE (`https://itunes.apple.com/search?term=<name>&entity=software&country=us`, then `country=de`). Reserved names may require a different working title. Also check the user's own apps in the library (`apps`) for duplicate-app risk (4.3): two similar apps on one account is a rejection risk. |
 | **Pricing** | Card with 3–4 options. Default recommendation: **weekly + yearly, 3-day trial on yearly** (e.g. $6.99/wk, $39.99/yr), unless the library has `defaults.pricing`. Alternatives: monthly + yearly with a 7-day trial; yearly only; lifetime + yearly. |
-| **Free vs Pro** | Propose it, don't ask it. Default is a **hard nudge** (backed by the data in [conversion.md](conversion.md)); the library's preferences override it: the core "wow" feature is Pro after one free taste, browsing stays free, everything with ongoing cost is Pro (e.g. a fitness coach: form analysis Pro, exercise library free, coach 1 message/day, most programs locked). |
-
-| **Mascot** | Card from [mascot.md](mascot.md#1-the-question-step-3-in-the-same-card-as-name-and-pricing), asked after the name is known. On "Yes, show me ideas", **sketch 3 concepts now** (contact sheet + a pick card), before connect and the plan. The pick goes into `docs/MASCOT.md` and shapes icon, funnel and store assets. |
+| **Free vs Pro** | Propose it in the plan, don't ask it. Default is a **hard nudge** (backed by the data in [conversion.md](conversion.md)); the library's preferences override it: the core "wow" feature is Pro after one free taste, browsing stays free, everything with ongoing cost is Pro (e.g. a fitness coach: form analysis Pro, exercise library free, coach 1 message/day, most programs locked). |
+| **Mascot** | Card from [mascot.md](mascot.md#1-the-question-step-3-in-the-same-card-as-name-and-pricing), asked after the name is known. On "Yes, show me ideas", **sketch 3 concepts now** (contact sheet + a pick card) while the user does the sign-ins, and ask the pick card before the plan. The pick goes into `docs/MASCOT.md` and shapes icon, funnel and store assets. |
 
 Don't ask about colours, fonts, architecture, persistence, deployment target or folder
 layout. Decide them.
@@ -344,10 +339,11 @@ X") goes into the library right away: `profile.py set-private <field>` / `add-pr
 
 ---
 
-## 4. Connect (phase 4)
+## 4. Permissions and sign-ins
 
-Now run [connect.md](connect.md) for the ticked modules. Don't write the plan until the
-gate passes. A plan built on a credential that doesn't work is fiction.
+Ask the permission card ([permissions.md](permissions.md)), then run phase 4
+([connect.md](connect.md)) for the chosen modules. Don't write the plan until its gate
+passes: a plan built on a credential that doesn't work is fiction.
 
 ---
 
@@ -355,35 +351,41 @@ gate passes. A plan built on a credential that doesn't work is fiction.
 
 Create the project directory, `git init`, and write:
 
-- `docs/SPEC.md`: one-sentence pitch, the core loop, screens (4–8), data model, the free
-  vs Pro table (the paywall's contract), permissions with exact usage strings, explicitly
-  out of scope.
+- `docs/SPEC.md`: one-sentence pitch, the core loop, **the first win** (one sentence) with
+  its time budget, the retention loop ([conversion.md](conversion.md#1-fast-wins-designing-the-first-60-seconds)),
+  every screen (as many as the size tier needs, [scope.md](scope.md#3-the-feature-floor-per-tier)),
+  the data model, the free vs Pro table (the paywall's contract), permissions with exact
+  usage strings, the content to seed (what and how much), explicitly out of scope.
+- `docs/FEATURES.md`: the checklist from [scope.md §4](scope.md#4-docsfeaturesmd-and-the-completeness-audit-phase-10-gate):
+  every floor item and every ticked extra, each with screens, free/Pro and its QA proof.
 - `docs/DESIGN.md`: the `<design_direction>` block ([prompts.md](prompts.md#1-design_direction-written-once-into-designmd-pasted-into-every-screen-brief)),
-  palette tokens, type scale, shape and motion, components, and "Patterns" with the research
-  references each decision comes from. Run the onboarding-flow and paywall rows of the
-  research for the onboarding flow and the paywall ([research-sources.md](research-sources.md)) **before** writing it,
-  so the plan already says which flows the funnel is modelled on.
-- In `docs/SPEC.md`, also: **the first win** (one sentence), the time-to-first-win budget,
-  and the retention loop ([conversion.md](conversion.md#1-fast-wins-designing-the-first-60-seconds)).
-- `docs/PLAN.md`: phases 6–11 with every step for the ticked modules, in order. Mark
-  **who** does each step (`auto` / `auto-chrome` / `user-later`). Also: the expected
-  user to-do list (known in advance, e.g. "Paste the Meta client token into RevenueCat"),
-  the spend estimate against the cap, and a rough duration.
+  palette tokens, type scale, shape and motion, components, and "Patterns" with the
+  research references each decision comes from. Run the onboarding and paywall research
+  rows ([research-sources.md](research-sources.md)) **before** writing it.
+- `docs/PLAN.md`: phases 6–11 as a checklist with every step for the chosen modules, in
+  order, each marked `auto` / `auto-chrome` / `user-later`. Also the expected to-do list
+  (known in advance), the spend estimate against the cap, and a duration estimate.
+- `docs/RUN.md`: the grants and cap, every account/project ID from phase 4, the chosen
+  tools, the current phase. This is what a resumed run reads first.
+- `docs/DECISIONS.md`: start with the defaults you picked (Quick setup choices, free vs Pro).
 
 Then show the plan in chat in **at most 15 lines**:
 
 ```
 **<AppName>**: <one sentence>
-Viral moment: <the feature>
-Stack: Expo · RevenueCat + Superwall · Cloudflare · Meta + TikTok · EN/DE
+Size: Complete v1 · 13 screens · 24 features (5 extras you picked) · 60 seeded <items>
+Viral moment: <the feature> · Different because: <one line>
+Stack: Expo · RevenueCat + Superwall · Cloudflare · EN/DE
 Free vs Pro: <one line>
 Mascot: <Name>, <form> (or "none")
-Store: full basics + 3 screenshot sets, preview video EN/DE, review video, win-back
-Tests: 2 paywall designs × 2 yearly prices (4 variants) · Retention: $9.99/yr, every year
-Automatic: only the actions and exact targets listed in the private plan
-Your to-do at the end (known now): App Privacy "Publish" click if Apple asks for re-auth · Submit for review
-Spend: ~$3 of your $20 cap · Time: ~4–6 h
+Store: basics + 3 screenshot sets, preview video EN/DE, review video, win-back
+Tests: 2 paywall designs × 2 yearly prices · Retention: $9.99/yr, every year
+Automatic: services, App Store Connect, GitHub + site, Chrome · Spend: $0 of $0
+Your to-do at the end (known now): paste RevenueCat notification URL · Submit for review
+Time: ~8–10 h unattended. Keep the Mac plugged in and awake.
 ```
 
-Link the three files and ask once: **"Go?"** After the user says go, commit `docs/`, and
-from then on there are no more questions until the final report.
+Link the files and ask once: **"Go?"** (with Quick setup: "Go, or change anything?"). On
+"Go": commit `docs/`, request keep-awake (`mcp__ccd_host__request_keep_awake`), save the
+answers to the library (`profile.py save-menu`), and from then on there are no more
+questions until the final report.

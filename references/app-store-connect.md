@@ -4,7 +4,7 @@ Surfaces, in order of preference:
 
 1. `superwall asc …`: signed proxy, no JWT. Apps, subscription groups, subscriptions,
    prices, intro offers, availability, review screenshots, versions, builds, metadata.
-2. `python3 $SKILL/assets/scripts/asc.py call METHOD PATH [JSON]`: direct API with the `.p8` (writes require `--apply` after approval)
+2. `python3 $SKILL/assets/scripts/asc.py call METHOD PATH [JSON]`: direct API with the `.p8` (writes require `--apply`; the run's "App Store Connect" grant covers them)
    (needs PyJWT + requests). Use it for anything the proxy lacks: preview videos, review
    attachments, custom product pages, win-back, promotional offers, offer codes, age
    rating, App Store version localizations. Subcommands: `attach-build`, `upload-preview`,
@@ -44,7 +44,7 @@ everything green.
 
 ---
 
-## Extras (from round B)
+## Extras (from card 3)
 
 ### Screenshot variations
 At least three distinct, internally consistent sets (e.g. full phone on paper, full phone
@@ -65,7 +65,7 @@ reply. Upload via `fastlane deliver` or asc.py `appScreenshotSets`.
   Export the device frame and colorful background as a separate social promo when requested.
 - One per language. Poster frame set by `previewFrameTimeCode`.
 - `asc.py upload-preview --apply <file.mp4> <versionId> <locale> [--type IPHONE_67] [--frame 00:00:03:00]`
-- If the API workflow is unavailable, use the approved browser flow through Product Page
+- If the API workflow is unavailable, use the Chrome flow (the "Chrome work" grant) through Product Page
   Information or Asset Library in [App Store Connect](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-your-app-store-assets).
 
 ### Review walkthrough video

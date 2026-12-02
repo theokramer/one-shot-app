@@ -1,7 +1,7 @@
 # Research and generation sources: one job, any tool
 
 The run never depends on a particular plugin. Each research or generation step below
-names what it needs; this file says how each tool choice from menu round T does it. Read the
+names what it needs; this file says how each tool choice from card T does it. Read the
 choice from `docs/RUN.md` → tools. When several sources are chosen, use each for what it is
 best at (last column).
 

@@ -85,7 +85,7 @@ the patterns.
 - **Exit offer** (if "Retention & discounts" is ticked): on decline/abandon, the
   **retention price** (e.g. $9.99/yr) once per user, never more often.
 - **A/B from day one**: the number of paywall designs and price points comes from the menu
-  (round B2). The variants ship in v1 and the Superwall campaign splits traffic from the
+  (card 4). The variants ship in v1 and the Superwall campaign splits traffic from the
   first install. Setup: [monetization.md step 4b](monetization.md#step-4b-experiments-from-day-one-and-the-retention-product).
 - **Dark-mode paywall** variant for young audiences; test it via the Superwall campaign
   split, not by guessing.
@@ -125,7 +125,7 @@ Build these into v1 (they're cheap and they compound):
 
 ## 6. The conversion review (phase 10, before the final report)
 
-Run the [conversion critique prompt](prompts.md#conversion-critique) against the real
+Run the [conversion critique prompt](prompts.md#7-conversion-critique) against the real
 screenshots of every funnel screen, fix the top findings, and put the before/after in the
 final report. Also report: first win time and taps, onboarding screen count, paywall pages,
 and which references each step was modelled on.

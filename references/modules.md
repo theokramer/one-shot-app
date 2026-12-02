@@ -7,7 +7,7 @@ uses it to write the plan.
 Legend: **Tool**: what drives it (CLI first). **Login**: one-time interactive login
 the user runs. **Attended**: what must happen in phase 4 with the user present.
 **Unattended Chrome**: browser work done later using the phase-4 sign-ins. **Tick**:
-the permission it needs from round C. **User-only**: never automated, always on the to-do
+the grant it needs from the permission card. **User-only**: never automated, always on the to-do
 list.
 
 ---
@@ -27,7 +27,7 @@ list.
 | | |
 |---|---|
 | Tool | `superwall asc …` (signed proxy: subscriptions, offers, prices, availability, versions, builds, metadata), `assets/scripts/asc.py` (raw API with the `.p8` from config), `fastlane deliver` (metadata + screenshots), `xcrun altool` (upload) |
-| Login | `superwall login`; use the direct API or have the user configure the proxy after approving the credential transfer |
+| Login | `superwall login`, then `preflight.py --modules asc,superwall --fix` loads the team key into the signed proxy (App Store Connect grant) |
 | Attended | **Creating the app record.** The public API refuses `POST /v1/apps`. Run `rc setup apple <rc-app-id> --project-id <id>` **in the user's terminal**. It signs into the Apple ID (password + 2FA by the user), creates the app record, and creates the in-app purchase key plus the ASC key for RevenueCat in one go. Give the exact store name to type. Then poll `superwall asc get "/v1/apps?filter[bundleId]=<bundle>"` until it exists. A Chrome sign-in to appstoreconnect.apple.com is also needed if any unattended Chrome item below is in the plan. |
 | Unattended Chrome | App Privacy questionnaire + **Publish**, compliance forms (AI-generated content, security), medical-device declaration (usually "No"), Asset Library header/search art, reading Resolution Center history |
 | User-only | Paid Apps Agreement + banking/tax (once per account), **Submit for Review** |
@@ -49,7 +49,7 @@ list.
 |---|---|
 | Tool | `superwall` CLI v2.7+: `bootstrap`, `apps`, `products`, `entitlements`, `campaigns … placements`, and **paywall-as-code** (`superwall create` → `superwall/` dir, `npx superwall@latest publish -m "…" --no-interactive`). The old "paywalls can't be authored from the CLI" wall is gone. |
 | Login | `superwall login` |
-| Skills | `superwall-integrate`, `superwall-placements`, `superwall-dashboard`, `app-onboarding-questionnaire`; research per round T ([research-sources.md](research-sources.md)) |
+| Skills | `superwall-integrate`, `superwall-placements`, `superwall-dashboard`, `app-onboarding-questionnaire`; research per card T ([research-sources.md](research-sources.md)) |
 | Tick | Create & connect accounts |
 | Ref | [onboarding-paywalls.md](onboarding-paywalls.md) |
 
@@ -66,7 +66,7 @@ user is eligible. Show trial reminders only after a trial has actually started.
 | Win-back offers | ASC API `winBackOffers` (asc.py): eligibility (paid ≥ N months, lapsed ≥ N days), discount, period, priority. Shown by Apple on the store and in-app via StoreKit 2 / RC `getEligibleWinBackOffers`. |
 | Promotional offers | Needs the **subscription offer key** (ASC → Users and Access → Integrations → In-App Purchase key, which `rc setup apple` already created and RC holds). Create offers with asc.py `subscriptionPromotionalOffers`. Used by the cancel flow and the exit paywall. |
 | Offer codes | asc.py `subscriptionOfferCodes` + one-time or custom codes (e.g. `LAUNCH30`). Codes go into `store/OFFER_CODES.md`, never into the repo history. |
-| Retention price | The menu's round B2 sets it (e.g. **$9.99/yr**) and its form: its own `.yearly.retention` product renewing at that price, or "first year only" as a promo/win-back offer on the normal yearly. Shown only on the surfaces below. Setup: [monetization.md step 4b](monetization.md#step-4b-experiments-from-day-one-and-the-retention-product) |
+| Retention price | The menu's card 4 sets it (e.g. **$9.99/yr**) and its form: its own `.yearly.retention` product renewing at that price, or "first year only" as a promo/win-back offer on the normal yearly. Shown only on the surfaces below. Setup: [monetization.md step 4b](monetization.md#step-4b-experiments-from-day-one-and-the-retention-product) |
 | Cancel flow | RevenueCat **Customer Center** (`revenuecat:revenuecat-customer-center` skill) with a promotional-offer "before you go" path. Superwall `transaction_abandon` / `paywall_decline` placements show an exit-offer paywall. |
 | Retention Messaging API | Apple's server API (preview) that shows a retention message on the cancel sheet. Needs a server endpoint (Cloudflare Worker) plus enrollment. If ASC doesn't offer it to this account yet, write the endpoint stub and put "enable when available" in `POST_LAUNCH.md`, so the run doesn't fail. |
 | Ref | [app-store-connect.md](app-store-connect.md#offers-and-retention) |
@@ -89,9 +89,10 @@ the token from config. Login: `supabase login`, or MCP `/mcp` auth. Requires a s
 
 ## GitHub repo + CI/CD
 
-Create a private repo only with approval. Install unsigned CI first. Pushes, merging,
-credential sharing and upload automation are separate grants. For Expo, add the approved
-native prebuild step or use local archiving. See [CI/CD](cicd.md) and [PR mode](pr-mode.md).
+With the "GitHub + website" grant: create the private repo, push `main`, install CI.
+Automatic App Store uploads from CI need the App Store Connect grant too, and are armed only
+after the first run (an armed workflow keeps acting after the chat ends; say so in the
+report). For Expo, add the native prebuild step or archive locally. See [CI/CD](cicd.md) and [PR mode](pr-mode.md).
 
 ## Localization
 

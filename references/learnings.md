@@ -163,3 +163,29 @@ only by email. One run then rebuilt without effect, because `expo prebuild` does
 overwrite an existing `PrivacyInfo.xcprivacy`. Now `ep1.facebook.com` is listed, prebuild
 runs with `--clean`, and `assets/scripts/check_manifest.py` runs inside `release.sh`, so
 the release stops before uploading a build that would fail this way.
+
+## Data-heavy apps: photo and place quality is the product
+A neighborhood app pulled Wikimedia Commons photos by geosearch. Untreated, the "best" photos were food, interiors,
+metro ceilings, chandeliers and festival decorations. What worked: the place's own Wikidata/Wikipedia lead image first,
+then ranking by Commons quality labels and street/view words in many languages, filters on title/description/categories,
+one photo per near-duplicate series, and a last-pass filter at publish time (file names) so fixes don't need refetching.
+Wikimedia returns 429 to vague User-Agents: send a descriptive UA with a real contact URL and pace requests.
+Place lists from OSM need ranking toward well-known areas (suburb/quarter + Wikipedia/Wikidata) or micro-areas crowd
+out the names people search for.
+
+## Expo SDK 58 on Xcode 26.0.x: Hermes GC crash from off-thread JS actor jobs
+Random SIGSEGV in HadesGC::markRoots (iOS 26). expo-modules-jsi's global JavaScriptActor executor ran resumed async
+jobs on whatever thread resumed them. Fix (patch-package): send off-thread jobs through the runtime's scheduler
+(register it when the Scheduler is created), fall back to the JS thread's run loop. Verify with repeated fresh launches.
+
+## QA when the simulator panel isn't approved
+A QA-only route enabled by a build-time flag (EXPO_PUBLIC_QA=1) plus `simctl launch … -qaUrl "/qa?…"` (read via
+React Native Settings) seeds state and opens any screen without the custom-scheme "Open in …?" prompt that blocks
+`simctl openurl`. Never ship that build; the route is inert without the flag.
+
+## Asset Library art
+Header art: PNG only, 3840×1646, key content inside the 1646×661 safe area at (1097,493). Search art: 3:2,
+safe area 2168×1030 at (836,765). Put the message in the safe area; let screenshots bleed at the edges.
+
+## Free Cloudflare Workers can't do heavy per-request processing
+~10 ms CPU per request. Building data on demand (parsing MBs of Overpass JSON) belongs on the device or in a pipeline.

@@ -63,11 +63,13 @@ add `messages/<lang>.ts` per language, and ship with
 
 Template: `assets/expo/release.sh` plus `assets/scripts/check_manifest.py`; copy **both**
 into the app's `scripts/`. The release refuses to upload when the privacy manifest would
-make Apple mark the version "Invalid Binary" (ITMS-91064). After approving the exact Apple app and build, run
+make Apple mark the version "Invalid Binary" (ITMS-91064). Then run
 `scripts/release.sh --upload` (or add `--archive PATH` for a verified existing archive).
-The script stages output in a temporary directory and refuses to upload an incomplete
-archive. Handle metadata separately. Attach with `asc.py attach-build --apply` only after
-approval, then wait for processing. Submission for App Review is performed by the user.
+The script writes the archive `Info.plist` itself when Superwall's libcel signature
+collision stops `archive` early (harmless), checks the archive's bundle and team, and
+uploads. `--metadata 1.0.0` also pushes `store/fastlane` metadata and screenshots. Then
+`asc.py attach-build --apply <versionId> <build>` waits for processing and attaches.
+Submission happens only on the user's explicit "submit" (`asc.py submit --apply --submit`).
 
 ## QA in the simulator
 

@@ -1,8 +1,51 @@
-# Phase 4: Verify approved connections
+# Phase 4: sign in to everything, prove it, provision
 
-Use the [permissions policy](permissions.md) before signing in or calling authenticated
-services. Phase 4 is verification. Keep local work moving when credentials or approvals
-are missing. Defer provisioning and other remote writes until their exact scope is approved.
+The hard gate between the questions and the plan. When it passes, nothing the unattended
+run needs can be missing. Do it in this order and keep the user's part to **one message
+with one numbered checklist**, so they sit through it once:
+
+1. Machine check (4.1), run by you.
+2. **The sign-in message** (4.0): every install, Terminal login, `/mcp` auth and Chrome
+   sign-in the chosen modules need, in one list.
+3. Verify each item yourself (4.4) while they work through it; report "✓ / still missing"
+   in one short line per item and re-check until all pass.
+4. Provision the accounts the run will write to (4.2) under the permission card's grant.
+5. The attended block (4.3): only the steps that need the user's hands (Apple 2FA via
+   `rc setup apple`, token pastes, ad-account setup).
+
+A missing item that belongs to a module the user doesn't want after all: offer to drop
+the module (one card), and record that in `docs/RUN.md`. Never start the unattended run
+with a failing check for something the plan uses.
+
+## 4.0 The sign-in message
+
+Build it from preflight's output and the chosen modules. Start each Terminal login for the
+user in the Terminal panel with `mcp__terminal__run_in_terminal` (one tab per login, so the
+user only clicks Allow in the browser or types the code), and say which tab is which.
+Load the Chrome tools in one `ToolSearch` call and open each site in a **new tab** of the
+user's Chrome so they only sign in. Example:
+
+> Before I start, please sign in to these (I've opened each one for you):
+>
+> **Terminal** (tabs are open, just follow the prompt):
+> 1. `gh auth login` — GitHub
+> 2. `rc auth login` — RevenueCat
+> 3. `superwall login` — Superwall
+> 4. `npx wrangler login` — Cloudflare
+>
+> **Chrome** (tabs are open):
+> 5. appstoreconnect.apple.com — App Store Connect
+> 6. developers.facebook.com + business.facebook.com — Meta (only with Meta attribution)
+>
+> **Claude** (type `/mcp` and authorize): 7. Mobbin · 8. Appllama
+>
+> **Your secrets, in your terminal only**: 9. `python3 ~/.claude/skills/one-shot-app/assets/scripts/setup.py secret gemini.apiKey`
+>
+> Say "done" when you're through. I check each one myself.
+
+If the Claude in Chrome extension isn't connected, say so in this message (the user
+connects it once) instead of silently switching to the built-in browser, which doesn't
+share Chrome's sign-ins.
 
 ---
 
@@ -37,14 +80,17 @@ as a single block, for example:
 - **Logins** (`gh auth login`, `superwall login`, `rc auth login`, `npx wrangler login`,
   `supabase login`): the user runs these. They open a browser or ask for a code.
 - **MCP servers that need auth** (Mobbin, Supabase, Appllama): tell the user to authorize
-  them via `/mcp`. Claude can't start OAuth itself. Only the tools picked in round T are needed. If
+  them via `/mcp`. Claude can't start OAuth itself. Only the tools picked in card T are needed. If
   one can't be connected, offer to drop it (the run falls back to the other chosen sources,
   or to web research) and record that in `docs/RUN.md`.
 - **Gemini key**: if `gemini.apiKey` is in config and preflight gets HTTP 429 ("spending
   cap"), the user has to raise the cap in Google Cloud. A Gemini *subscription* (AI Pro,
   Edu) does **not** fund the API. Say this up front if any spend is planned.
 
-Re-run the affected checks. A failed check blocks only the dependent action. A Superwall proxy connection is optional and must already be configured by the user if selected. Prefer the direct API when it supports the task.
+Re-run the affected checks until they pass. With the "App Store Connect" grant and
+Superwall chosen, run `preflight.py … --fix` once after `superwall login`: it loads the team
+key into Superwall's signed ASC proxy so `superwall asc …` works. `asc.py` (the direct
+API) is the fallback for anything the proxy can't do.
 
 Preflight also reads the library (`~/.one-shot-app/profile.json`). Missing imprint or review-contact data
 shows up under "Needs you". It should already have been collected in intake step 3; if
@@ -58,7 +104,8 @@ before you move on.
 
 ## 4.2 Provision the accounts that the attended steps need
 
-These are remote writes. Do them only after the exact target and action have been approved for this run. Otherwise move them to the plan or handoff.
+Covered by the permission card's "Set up services" grant (otherwise these commands go on
+the to-do list, fully written out). Record every ID in `docs/RUN.md` as you go.
 
 1. Check the store name is free (US + DE iTunes search) and the bundle ID is unused.
 2. `rc projects create --name <App>` → `rc apps create` (App Store, bundle ID). Save the
@@ -87,21 +134,21 @@ your own (never take "done" on faith):
 
 Rules for this block:
 
-- Use Chrome only when needed for an approved action. The user signs in themselves. Load all the Chrome tools in
-  one `ToolSearch` call. Work in new tabs. If the extension isn't connected, ask the user to
-  connect it, and don't fall back silently.
+- The user signs in themselves; Claude never types a password or code. Load all the
+  Chrome tools in one `ToolSearch` call. Work in new tabs. If the extension isn't
+  connected, ask the user to connect it, and don't fall back silently.
 - The built-in browser pane **doesn't share** the user's Chrome sign-ins. Use Claude in
   Chrome for anything the user signed into in Chrome.
 - Never type a password, 2FA code, API token, client token or payment detail, even if
   the user offers or insists. Hand over the exact field and the exact value's location
   ("App settings → Advanced → Client token").
-- The user accepts developer terms. Creating an app and linking an ad account each need
-  an approved action and destination. Unapproved actions stay on the to-do list.
+- The user accepts developer terms. Creating the Meta app and linking an ad account are
+  covered by the "Chrome work" grant; without it they go on the to-do list.
 
 ## 4.4 Prove the unattended path
 
-After read access is approved, run one read-only check per selected surface, and
-record it in `docs/RUN.md`:
+Run one real read per chosen surface while the user works through 4.0, and record each
+result in `docs/RUN.md`:
 
 - `superwall asc get /v1/apps/<id>` → 200
 - `rc offerings list --project-id <p>` → 200
@@ -109,6 +156,8 @@ record it in `docs/RUN.md`:
 - Chrome tab on ASC shows the app (if planned)
 - `gh api user` → 200
 - Gemini `GET /v1beta/models` → 200 (if spend is allowed)
+- Each `/mcp` research tool answers one cheap call (Mobbin search, Appllama `get_credits`)
+- Simulator panel `attach` works (accepts device access once, while the user is here)
 
 Only now go to step 5 of [intake.md](intake.md) (the plan).
 

@@ -37,7 +37,7 @@ By this phase the record exists, so CI only needs the build. If it somehow doesn
 is a phase-4 failure: put `rc setup apple …` at the top of the to-do list and carry on
 with everything that doesn't need it. Never handle the Apple ID password.
 
-The store name must be unique across the whole App Store. Phase 3 checked it with the iTunes
+The store name must be unique across the whole App Store. Intake (card 5) checked it with the iTunes
 search API; keep two fallback names ready in `docs/RUN.md`.
 
 ## Choose the upload mode

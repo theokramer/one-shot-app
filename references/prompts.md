@@ -124,7 +124,7 @@ The chosen design skill (e.g. `appllama-app-design-skill`) sets the quality bar;
 <preview_storyboard length="25s" locale="en-US">
   0–3 s the win (no logo intro) · 3–8 s how · 8–18 s three features, one caption each ·
   18–23 s the result/progress · 23–25 s closing caption over app footage. Real app only, no onboarding screens.
-  Captions ≤ 5 words, inside the safe area. Music: per round T (ACE-Step <mood>, <bpm> · silent · own track).
+  Captions ≤ 5 words, inside the safe area. Music: per card T (ACE-Step <mood>, <bpm> · silent · own track).
   Layout: full-screen app captures with brief explanatory captions that keep the UI
   readable. Export a separate device-framed version with a brand background for social.
 </preview_storyboard>
