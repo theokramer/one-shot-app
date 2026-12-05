@@ -58,6 +58,9 @@ unrelated chat logs.
   signing access on the key). Reads keep working, so it looks like a signing problem.
   Upload with an Admin key (same issuer ID for every key on the account) or raise the
   key's role in Users and Access → Integrations; `release.sh` prints this when it happens.
+- `GET /v1/appStoreVersions/{id}/app` answers 403 FORBIDDEN_ERROR ("The relationship 'app' has no
+  allowed operations defined"), even for Admin keys. Get the app id with
+  `GET /v1/appStoreVersions/{id}?include=app` (`asc.py version_app`). A bare 403 is not a key problem.
 - The first subscription has to go in with an app version
   (`FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`).
 - Subscriptions need a review screenshot, or they stay "Missing Metadata".

@@ -104,3 +104,20 @@ class SafetyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VersionAppTests(unittest.TestCase):
+    def test_version_app_never_uses_the_forbidden_relationship_endpoint(self):
+        # GET /v1/appStoreVersions/{id}/app answers 403 for API keys; submit and attach-build broke on it.
+        asc = load("asc")
+        calls = []
+
+        def fake(method, path, body=None, ok=(200, 201, 204)):
+            calls.append(path)
+            return {"data": {"relationships": {"app": {"data": {"type": "apps", "id": "app-1"}}}}}
+
+        with mock.patch.object(asc, "asc", side_effect=fake):
+            self.assertEqual(asc.version_app("v-1"), "app-1")
+        self.assertTrue(all("/app?" not in p and not p.split("?")[0].endswith("/app") for p in calls), calls)
+        source = (SCRIPTS / "asc.py").read_text()
+        self.assertNotIn('appStoreVersions/{version_id}/app"', source)
