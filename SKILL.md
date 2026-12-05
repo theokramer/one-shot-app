@@ -143,7 +143,8 @@ The final message asks once: "Submit for review?" On an explicit yes in chat, su
   subscription group, all attached to `pro`. The **retention price** only appears to people
   who are leaving (cancel, decline, lapsed), once per user.
 - **Attach products to the entitlement.** Otherwise a purchase completes and Pro stays off.
-- **No secrets in the binary.** Only public SDK keys go in the app. Provider keys live in
+- **No secrets in the binary.** Only public SDK keys go in the app (the Meta client token is one: it
+  must be in Info.plist, see [ads-attribution.md](references/ads-attribution.md)). Provider keys live in
   Cloudflare/Supabase/GitHub secrets. The `.p8` and `config.json` are never printed or committed.
 - **RevenueCat is driven with the `rc` CLI**, always with `--project-id`. Never change the
   default project; never use the RevenueCat MCP or a browser for it.
@@ -157,6 +158,21 @@ The final message asks once: "Submit for review?" On an explicit yes in chat, su
 - **Name the AI provider in an explicit consent before sending data to it** (5.1.2(i)).
 - **App Privacy answers match the code, the SDKs, the policy and the privacy manifest**
   (5.1.2); `scripts/check_manifest.py` runs before every upload (ITMS-91064).
+- **No background mode without a background feature** (2.5.4). Config plugins add them
+  silently (expo-audio adds `audio` unless `enableBackgroundPlayback: false`). 
+  `review_check.py app-json` and `review_check.py binary <archive>` run before every upload.
+- **App previews are full-screen app captures**, captions only as text overlays (2.3.4).
+  No device frame, no app-in-a-box on a coloured background, no logo/mascot end card,
+  even if the user picked a framed look: that version goes to social media instead.
+  `review_check.py preview` runs before every preview upload (asc.py does it for you).
+- **No build reaches Apple untested on a real device** (2.1(a)). Before every upload:
+  `review_check.py binary`, `check_manifest.py`, and `launch_check.py device`: a fresh install of the
+  archived app on an iPhone on the newest iOS, once with tracking off. App Review uses the newest iOS on a
+  fresh device; a crash there is a rejection and a lost week. After any rejection, download Apple's crash
+  logs from the App Review page first and fix the real cause; don't guess.
+- **Every rejection becomes a check.** When App Review rejects something, fix it, then add
+  the cause to the App Review table in references/learnings.md and, where it can be
+  detected, to `review_check.py` (with a test), so no later run hits it again.
 
 ## Where things live
 

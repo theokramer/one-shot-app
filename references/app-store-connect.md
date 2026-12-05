@@ -63,6 +63,8 @@ reply. Upload via `fastlane deliver` or asc.py `appScreenshotSets`.
 - **Layout: use full-screen captures of the app.** Add short explanatory captions where
   they leave controls and content readable. See [App Review guideline 2.3.4](https://developer.apple.com/app-store/review/guidelines/#accurate-metadata).
   Export the device frame and colorful background as a separate social promo when requested.
+  **Never upload the framed version as an app preview**, even if the user chose that look:
+  Apple rejects it (real rejection). The closing caption sits on app footage, no logo card.
 - One per language. Poster frame set by `previewFrameTimeCode`.
 - `asc.py upload-preview --apply <file.mp4> <versionId> <locale> [--type IPHONE_67] [--frame 00:00:03:00]`
 - If the API workflow is unavailable, use the Chrome flow (the "Chrome work" grant) through Product Page
@@ -127,10 +129,18 @@ Run before the final report, and fix what fails:
 - [ ] No unused permission keys (Face ID from expo-secure-store, local network from
       expo-dev-client, which must never ship). `NSPhotoLibraryAddUsageDescription` is
       present if any share sheet exists (otherwise "Save Image" crashes)
+- [ ] `review_check.py binary <archive>` and `review_check.py preview store/preview/*.mp4` pass.
+- [ ] `launch_check.py device <archive>/Products/Applications/<App>.app <bundle> <iPhone>` passes on an
+  iPhone on the newest iOS (App Review's device), fresh install. Do it once with "Allow Apps to Request
+  to Track" off: review devices often have it off, which takes different code paths at launch.
 - [ ] `check_manifest.py <archive>` passes (tracking on ⇒ tracking domains listed; tracking
   off ⇒ none listed). Otherwise the version turns "Invalid Binary" minutes after submitting.
 - [ ] App Privacy ⇔ privacy manifest ⇔ policy ⇔ SDK list all agree; ATT shown only if
       tracking SDKs are present
+- [ ] `review_check.py binary <archive>` and `app-json app.json` pass: no `UIBackgroundModes`
+      the app doesn't use in the background (2.5.4; expo-audio adds `audio` by default)
+- [ ] `review_check.py preview <each.mp4>` passes: full-screen captures, no frame or
+      branded background, no logo end card (2.3.4)
 - [ ] Icon 1024, no alpha; screenshots match the current UI
 - [ ] Review notes current; reviewer video attached; contact filled
 - [ ] Subscriptions "Ready to Submit", attached to the version

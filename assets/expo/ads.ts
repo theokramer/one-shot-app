@@ -21,8 +21,11 @@ export async function startAds(ask: boolean) {
     if (status === 'undetermined' && ask && canAskAgain) status = (await requestTrackingPermissionsAsync()).status;
     if (status !== 'granted' || started) return;
     started = true;
-    await Settings.setAdvertiserTrackingEnabled(true);
+    // The client token must be in Info.plist (plugin config), never set only at runtime: without it the
+    // SDK aborts the app when it fetches its config (App Review crash, Guideline 2.1(a)).
+    // Initialize first; touching Settings before that can throw natively, which try/catch can't stop.
     Settings.initializeSDK();
+    await Settings.setAdvertiserTrackingEnabled(true);
     // Lets RevenueCat match purchases to the same ad networks.
     await Purchases.collectDeviceIdentifiers();
     const anon = await AppEventsLogger.getAnonymousID();

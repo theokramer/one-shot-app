@@ -124,7 +124,8 @@ Make the master first, then everything else from it, so the character never drif
 | Empty states, loading, errors | `sleep` / `thinking`, with a line in its voice |
 | Notifications, widget | its voice in copy ("Sprout is thirsty"); the widget may show it small |
 | App icon | one of the 3–4 icon concepts must be the mascot's face or feature ([launch-assets.md](launch-assets.md#app-icon)); pick it only if it beats the others at 40 px |
-| Screenshots, preview video | in 1–2 of the screenshot panels and the end card, beside real captures, never replacing them |
+| Screenshots | in 1–2 of the screenshot panels, beside real captures, never replacing them |
+| Preview video | only if it appears inside the app itself; no mascot or logo end card (Guideline 2.3.4) |
 | Website, TikTok clip | hero on the landing page; the clip's narrator or end card |
 
 QA (phase 6 loop and the conversion critique): the mascot never pushes the first win past
