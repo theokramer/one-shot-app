@@ -108,6 +108,24 @@ PY_CHECK_ARCHIVE
 # Stop before upload if a privacy manifest would turn the version into "Invalid Binary"
 # (ITMS-91064). Copy assets/scripts/check_manifest.py to scripts/ next to this file.
 python3 scripts/check_manifest.py "$AR"
+# Stop before upload on undeclared background modes (Guideline 2.5.4: expo-audio adds "audio"
+# by default). Copy assets/scripts/review_check.py to scripts/ too. A real background feature
+# is passed with REVIEW_ALLOW="--allow audio" and shown in the review notes.
+python3 scripts/review_check.py app-json app.json
+python3 scripts/review_check.py binary "$AR" ${REVIEW_ALLOW:-}
+# Guideline 2.1(a): prove the archived app survives a fresh launch before Apple sees it. The archive is
+# development-signed, so it installs on a registered iPhone; use one on the newest iOS (App Review does).
+# Copy assets/scripts/launch_check.py to scripts/. LAUNCH_DEVICE=<id from `xcrun devicectl list devices`>,
+# or LAUNCH_SIM="<simulator>" with a Release simulator build in LAUNCH_SIM_APP when no phone is connected.
+BUNDLE_ID=$(python3 -c 'import json;print(json.load(open("app.json"))["expo"]["ios"]["bundleIdentifier"])')
+if [[ -n ${LAUNCH_DEVICE:-} ]]; then
+  python3 scripts/launch_check.py device "$(ls -d "$AR"/Products/Applications/*.app | head -1)" "$BUNDLE_ID" "$LAUNCH_DEVICE"
+elif [[ -n ${LAUNCH_SIM:-} && -n ${LAUNCH_SIM_APP:-} ]]; then
+  python3 scripts/launch_check.py sim "$LAUNCH_SIM_APP" "$BUNDLE_ID" "$LAUNCH_SIM"
+else
+  echo "No launch test: set LAUNCH_DEVICE (preferred) or LAUNCH_SIM + LAUNCH_SIM_APP. Refusing to upload an untested build." >&2
+  exit 1
+fi
 
 # ExportOptions uses Apple's upload destination, so there is no persistent key copy.
 cat > "$RELEASE_TMP/ExportOptions.plist" <<PLIST
@@ -124,8 +142,14 @@ cat > "$RELEASE_TMP/ExportOptions.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-xcodebuild -exportArchive -archivePath "$AR" -exportPath "$RELEASE_TMP/export" \
-  -exportOptionsPlist "$RELEASE_TMP/ExportOptions.plist" "${AUTH[@]}"
+if ! xcodebuild -exportArchive -archivePath "$AR" -exportPath "$RELEASE_TMP/export" \
+  -exportOptionsPlist "$RELEASE_TMP/ExportOptions.plist" "${AUTH[@]}" 2>&1 | tee "$RELEASE_TMP/export.log"; then
+  if grep -q "Cloud signing permission error" "$RELEASE_TMP/export.log"; then
+    echo "The App Store Connect API key in config.json may not use cloud signing (it needs the Admin role)." >&2
+    echo "Point appStoreConnect.keyId/privateKeyPath at an Admin key, or raise this key's role in Users and Access -> Integrations." >&2
+  fi
+  exit 1
+fi
 echo "Uploaded. Attach it with: asc.py attach-build --apply <appStoreVersionId> <buildNumber>"
 
 if [[ -n $META_VERSION ]]; then

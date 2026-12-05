@@ -13,6 +13,13 @@ TikTokBusinessSDK and AppTrackingTransparency.
    screen with a single "Continue" button (no "Not now"; see 5.1.1(iv)). Returning users
    are asked on launch if the status is still undetermined.
 2. Start tracking SDKs and collect device identifiers only after explicit ATT consent. Apply that same consent check to any server-side ad-event relay.
+   **Meta client token in Info.plist, always**: `clientToken` goes into the `react-native-fbsdk-next`
+   plugin config (or an `app.config.js` that reads it from a private file). Never fetch it from a server
+   and set it at runtime: the SDK can fetch its own config first (e.g. when the app becomes active after
+   the notification prompt) and aborts the app with `raiseExceptionIfMissingClientToken`. That was a real
+   2.1(a) rejection ("crashed on launch"), invisible in the simulator because the server answered in time.
+   Call `Settings.initializeSDK()` before any other `Settings` call. `review_check.py binary` fails a build
+   with `FacebookAppID` but no `FacebookClientToken`.
 3. `Purchases.collectDeviceIdentifiers()`, plus per-network IDs into RevenueCat
    (`setFBAnonymousID`, `enableAdServicesAttributionTokenCollection()`).
 4. SKAdNetwork IDs for Meta and TikTok in Info.plist (`SKAdNetworkItems`).

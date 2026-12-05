@@ -61,8 +61,10 @@ add `messages/<lang>.ts` per language, and ship with
 
 ## Release
 
-Template: `assets/expo/release.sh` plus `assets/scripts/check_manifest.py`; copy **both**
-into the app's `scripts/`. The release refuses to upload when the privacy manifest would
+Template: `assets/expo/release.sh` plus `assets/scripts/check_manifest.py`,
+`assets/scripts/review_check.py` and `assets/scripts/launch_check.py`; copy **all four** into the app's
+`scripts/`. Run it with `LAUNCH_DEVICE=<iPhone id>` so the archived app is fresh-installed and launched on
+a real iPhone before upload (it refuses to upload an untested build). The release refuses to upload when the privacy manifest would
 make Apple mark the version "Invalid Binary" (ITMS-91064). Then run
 `scripts/release.sh --upload` (or add `--archive PATH` for a verified existing archive).
 The script writes the archive `Info.plist` itself when Superwall's libcel signature

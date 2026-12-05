@@ -218,6 +218,21 @@ def submit(version_id):
     If Apple answers "not ready" for long after a build was attached, remove the version item
     and add it again (that is what worked), then submit."""
     app = asc("GET", f"/v1/appStoreVersions/{version_id}/app")["data"]["id"]
+    # After a rejection the submission sits in UNRESOLVED_ISSUES. Its rejected items can't be
+    # removed ("already submitted") and nothing can be added; Apple only accepts it again once
+    # each rejected item is marked resolved. Fix the issues (new build attached, media replaced,
+    # notes updated) first, then resubmit the same submission.
+    open_ = asc("GET", f"/v1/reviewSubmissions?filter[app]={app}&filter[state]=UNRESOLVED_ISSUES")["data"]
+    if open_:
+        sub = open_[0]["id"]
+        for it in asc("GET", f"/v1/reviewSubmissions/{sub}/items")["data"]:
+            if it["attributes"].get("state") == "REJECTED":
+                asc("PATCH", f"/v1/reviewSubmissionItems/{it['id']}", {"data": {
+                    "type": "reviewSubmissionItems", "id": it["id"], "attributes": {"resolved": True}}})
+        r = asc("PATCH", f"/v1/reviewSubmissions/{sub}", {"data": {"type": "reviewSubmissions", "id": sub,
+                                                                  "attributes": {"submitted": True}}})
+        print("resubmitted", sub, r["data"]["attributes"].get("state"))
+        return
     drafts = [s for s in asc("GET", f"/v1/reviewSubmissions?filter[app]={app}&filter[state]=READY_FOR_REVIEW")["data"]]
     sub = drafts[0]["id"] if drafts else asc("POST", "/v1/reviewSubmissions", {"data": {
         "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
@@ -266,6 +281,11 @@ def main():
         attach_build(a[0], a[1], app)
     elif cmd == "upload-preview":
         t, f = opt(a, "--type", "IPHONE_67"), opt(a, "--frame", "00:00:03:00")
+        # Guideline 2.3.4: no frames, device art or branded backgrounds in previews.
+        import subprocess as _sp
+        rc = _sp.run([sys.executable, str(pathlib.Path(__file__).with_name("review_check.py")), "preview", a[0]]).returncode
+        if rc:
+            raise SystemExit("preview failed review_check.py (see above); not uploading")
         upload_preview(a[0], a[1], a[2], t, f)
     elif cmd == "upload-review-attachment":
         upload_review_attachment(a[0], a[1])

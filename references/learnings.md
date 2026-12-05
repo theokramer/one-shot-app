@@ -33,6 +33,10 @@ Where new learnings go at the end of a run (phase 11):
 | 3.1.2 | (rule) | Paywall: price, period, trial, auto-renew, Restore, Terms, Privacy |
 | 5.1.2(i) | (proactive) | Explicit consent naming the AI provider before sending user data |
 | 4.3 | (risk) | Two similar apps on one account. Check the library's `apps` for overlap before naming a new one |
+| 2.1(a) | Crashed on launch on the reviewer's iPhone (newest iOS), never in the simulator (real rejection) | Meta SDK without `FacebookClientToken` in Info.plist (token set at runtime from a server) aborted the app when it became active. Token in the plugin config; `review_check.py binary`; `launch_check.py device` on a real iPhone on the newest iOS, fresh install, before upload. Read Apple's attached crash logs (App Review page → Download) before guessing |
+| 2.5.4 | `UIBackgroundModes: audio` with no background audio (real rejection) | expo-audio's plugin enables background playback by default: set `enableBackgroundPlayback: false` (and recording). Only keep a mode the app really uses in the background. `review_check.py app-json` + `binary` |
+| 2.3.4 | Preview showed the app in a rounded frame on a branded background (real rejection) | Full-screen screen captures only; captions as text overlays; closing caption over app footage, not a logo card. `review_check.py preview` |
+| 2.3.2 | Description names every plan period that is submitted (found before review) | A paywall variant sold a monthly plan while the description said "weekly or yearly". List each period of every subscription added to the review, or leave unused products out of the review |
 
 The ASC API shows submission history but **not** the rejection text. That lives in
 Resolution Center / each app's History page (🌐), which goes back about 180 days. Use only review correspondence supplied or authorized for the current app; do not search
@@ -44,6 +48,16 @@ unrelated chat logs.
 - App records: only through `rc setup apple` (Apple ID + 2FA by the user). It also makes the
   In-App Purchase key and the ASC key for RevenueCat. If it fails halfway, a key may be left
   over and count toward Apple's limit, so reuse or revoke it.
+- Resubmitting after a rejection: the review submission is `UNRESOLVED_ISSUES`; its rejected
+  version item can't be deleted and no items can be added, so submitting answers "Version is
+  not ready to be submitted yet" forever. PATCH each `REJECTED` reviewSubmissionItem with
+  `resolved: true`, then PATCH the same submission `submitted: true` (`asc.py submit` does it).
+- `exportArchive` failing with "Cloud signing permission error" + `No signing certificate
+  "iOS Distribution" found` means the API key used for upload can read ASC but may not use
+  cloud-managed distribution certificates (it needs the **Admin** role, or the cloud
+  signing access on the key). Reads keep working, so it looks like a signing problem.
+  Upload with an Admin key (same issuer ID for every key on the account) or raise the
+  key's role in Users and Access → Integrations; `release.sh` prints this when it happens.
 - The first subscription has to go in with an app version
   (`FIRST_SUBSCRIPTION_MUST_BE_SUBMITTED_ON_VERSION`).
 - Subscriptions need a review screenshot, or they stay "Missing Metadata".
